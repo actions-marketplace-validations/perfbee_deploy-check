@@ -1,0 +1,60 @@
+name: PerfBee deploy check
+description: Crawls your site after a deploy, compares it with the previous crawl and reports the pages that got worse.
+author: PerfBee
+branding:
+  icon: check-circle
+  color: yellow
+
+inputs:
+  site:
+    description: The site, as in My Sites in PerfBee. Its address (https://your-site.com) or its id.
+    required: true
+  api-key:
+    description: A PerfBee API key with the crawl scope. Pass it from a repository secret.
+    required: true
+  fail-on:
+    description: When to fail the job. never (only report), errors, or warnings (errors fail it too).
+    required: false
+    default: never
+  mode:
+    description: full compares pages and links. fast compares links and what they answer, not what is on the pages.
+    required: false
+    default: full
+  max-pages:
+    description: Pages to check at most.
+    required: false
+    default: '500'
+  timeout:
+    description: Seconds to wait for the crawl. After that the check gives up and the job goes on.
+    required: false
+    default: '1800'
+
+outputs:
+  result:
+    description: ok, warnings, errors, no_previous (the first crawl) or not_checked.
+    value: ${{ steps.check.outputs.result }}
+  errors:
+    description: Number of errors.
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: Number of warnings.
+    value: ${{ steps.check.outputs.warnings }}
+  report-url:
+    description: Address of the crawl report in PerfBee. Empty when no crawl started.
+    value: ${{ steps.check.outputs.report-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the site
+      id: check
+      shell: bash
+      # The inputs arrive as environment variables, never inside the command.
+      env:
+        PERFBEE_API_KEY: ${{ inputs.api-key }}
+        PERFBEE_SITE: ${{ inputs.site }}
+        PERFBEE_FAIL_ON: ${{ inputs.fail-on }}
+        PERFBEE_MODE: ${{ inputs.mode }}
+        PERFBEE_MAX_PAGES: ${{ inputs.max-pages }}
+        PERFBEE_TIMEOUT: ${{ inputs.timeout }}
+      run: bash "$GITHUB_ACTION_PATH/deploy-check.sh"

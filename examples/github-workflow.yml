@@ -1,0 +1,28 @@
+# Check the live site with PerfBee after each deploy. The result is on the run's page in GitHub.
+#
+# Set once in the repository settings, under Secrets and variables > Actions:
+#   secret PERFBEE_API_KEY   a key with the `crawl` scope (Settings > API keys in PerfBee)
+# The site must be in My Sites in PerfBee.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Your own deploy steps go here."
+
+  perfbee:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: {}
+    steps:
+      - uses: perfbee/deploy-check@v1
+        with:
+          site: https://your-site.com
+          api-key: ${{ secrets.PERFBEE_API_KEY }}
+          fail-on: never

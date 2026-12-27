@@ -1,0 +1,29 @@
+# Azure Pipelines: check the live site with PerfBee after each deploy. The report is on the run's Extensions tab.
+#
+# 1. Copy deploy-check.sh into your repository as scripts/perfbee-deploy-check.sh.
+# 2. Add a secret variable PERFBEE_API_KEY to the pipeline: a PerfBee key with the `crawl` scope.
+# The site must be in My Sites in PerfBee.
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: deploy
+    steps:
+      - script: echo "Your own deploy steps go here."
+
+  - job: perfbee
+    displayName: PerfBee deploy check
+    dependsOn: deploy
+    timeoutInMinutes: 45
+    steps:
+      - checkout: self
+      - script: bash scripts/perfbee-deploy-check.sh
+        displayName: Check the live site
+        env:
+          PERFBEE_API_KEY: $(PERFBEE_API_KEY)
+          PERFBEE_SITE: https://your-site.com
+          PERFBEE_FAIL_ON: never

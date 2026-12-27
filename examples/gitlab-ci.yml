@@ -1,0 +1,31 @@
+# GitLab CI: check the live site with PerfBee after each deploy. The report is an artifact of the job.
+#
+# 1. Copy deploy-check.sh into your repository as scripts/perfbee-deploy-check.sh.
+# 2. Add a masked CI/CD variable PERFBEE_API_KEY: a PerfBee key with the `crawl` scope.
+# The site must be in My Sites in PerfBee.
+stages: [deploy]
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Your own deploy steps go here."
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+perfbee:
+  stage: .post
+  image: alpine:3
+  timeout: 45 minutes
+  variables:
+    PERFBEE_SITE: https://your-site.com
+    PERFBEE_FAIL_ON: never
+    PERFBEE_SUMMARY: perfbee-deploy-check.md
+  before_script:
+    - apk add --no-cache bash curl jq
+  script:
+    - bash scripts/perfbee-deploy-check.sh
+  artifacts:
+    when: always
+    paths: [perfbee-deploy-check.md]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
